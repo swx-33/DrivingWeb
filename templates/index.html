@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>危险驾驶行为智能分析平台</title>
+    <!-- 引入 Bootstrap 5 CSS -->
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <!-- 引入 ECharts -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.3.0/echarts.min.js"></script>
+    <!-- 引入 Bootstrap Icons (可选，用于更多图标) -->
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/bootstrap-icons/1.8.1/font/bootstrap-icons.min.css">
+
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-shadow: 0 10px 20px rgba(0,0,0,0.08);
+            --card-hover-shadow: 0 15px 30px rgba(0,0,0,0.15);
+        }
+
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            color: #333;
+        }
+
+        /* 头部样式 */
+        .header-bg {
+            background: var(--primary-gradient);
+            color: white;
+            padding: 50px 20px;
+            border-radius: 0 0 40px 40px;
+            margin-bottom: 40px;
+            box-shadow: 0 10px 25px rgba(118, 75, 162, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header-bg::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 300px;
+            height: 300px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+
+        /* 卡片通用样式 */
+        .card {
+            border: none;
+            border-radius: 20px;
+            box-shadow: var(--card-shadow);
+            transition: all 0.3s ease;
+            overflow: hidden;
+            background: #fff;
+            height: 100%;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--card-hover-shadow);
+        }
+
+        /* 统计卡片特殊样式 */
+        .stat-card {
+            background: linear-gradient(135deg, #ff6b6b, #ee5253);
+            color: white;
+        }
+        .stat-number {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* 图片样式 */
+        .img-wrapper {
+            position: relative;
+            height: 240px;
+            overflow: hidden;
+            background: #eee;
+        }
+
+        .alert-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .card:hover .alert-img {
+            transform: scale(1.05); /* 悬停时图片微放大 */
+        }
+
+        /* 图片上的标签 */
+        .badge-type {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            z-index: 10;
+        }
+
+        /* 建议卡片 */
+        .suggestion-card {
+            border-left: 5px solid #ffd43b;
+            background: #fff9db;
+        }
+        .suggestion-item {
+            background: rgba(255,255,255,0.6);
+            margin-bottom: 10px;
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+
+        /* 空状态 */
+        .empty-state {
+            padding: 60px 20px;
+            text-align: center;
+            color: #adb5bd;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 头部区域 -->
+<div class="header-bg text-center">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3"><i class="bi bi-car-front-fill"></i> 危险驾驶行为智能分析平台</h1>
+        <p class="lead opacity-75">基于嵌入式视觉的实时监测 · 数据分析 · 安全预警</p>
+        <div class="mt-3">
+            <span class="badge bg-white text-primary fs-6 px-3 py-2 rounded-pill">
+                <i class="bi bi-wifi"></i> 系统运行中
+            </span>
+            <span class="badge bg-light text-dark fs-6 px-3 py-2 rounded-pill ms-2">
+                <i class="bi bi-clock"></i> 实时同步
+            </span>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <!-- 第一行：统计与图表 -->
+    <div class="row mb-4 g-4">
+        <!-- 总报警数 -->
+        <div class="col-md-4">
+            <div class="card stat-card h-100">
+                <div class="card-body text-center d-flex flex-column justify-content-center">
+                    <h5 class="card-title fs-4 opacity-75 mb-3">🚨 累计报警次数</h5>
+                    <div class="stat-number">{{ total }}</div>
+                    <p class="mt-3 small opacity-75">次危险行为已记录</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 饼图 -->
+        <div class="col-md-8">
+            <div class="card h-100">
+                <div class="card-header bg-white border-0 pt-4 pb-0 px-4">
+                    <h5 class="card-title fw-bold text-dark mb-0">📊 危险行为分布统计</h5>
+                </div>
+                <div class="card-body">
+                    <div id="pieChart" style="height: 300px; width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 第二行：智能建议 -->
+    <div class="card suggestion-card mb-5">
+        <div class="card-header bg-transparent border-0 pt-4 pb-0 px-4">
+            <h5 class="card-title fw-bold text-dark mb-0">💡 AI 驾驶安全建议</h5>
+        </div>
+        <div class="card-body px-4 pb-4">
+            <div class="row">
+                {% for suggestion in suggestions %}
+                <div class="col-md-6">
+                    <div class="suggestion-item">
+                        <i class="bi bi-check-circle-fill text-warning me-2"></i>
+                        <span class="fs-6 text-dark">{{ suggestion }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 第三行：照片墙 -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h4 class="fw-bold text-dark mb-0">📸 实时报警监控记录</h4>
+        <span class="badge bg-secondary fs-6">最近 {{ recent_alerts|length }} 条</span>
+    </div>
+
+    <div class="row g-4">
+        {% for alert in recent_alerts %}
+        <div class="col-lg-4 col-md-6 col-sm-12">
+            <div class="card h-100">
+                <!-- 图片区域 -->
+                <div class="img-wrapper">
+                    <!-- 动态标签颜色 -->
+                    {% if '疲劳' in alert[0] or '哈欠' in alert[0] %}
+                        <span class="badge-type bg-danger">😴 {{ alert[0] }}</span>
+                    {% elif '手机' in alert[0] %}
+                        <span class="badge-type bg-warning text-dark">📱 {{ alert[0] }}</span>
+                    {% else %}
+                        <span class="badge-type bg-info text-dark">👀 {{ alert[0] }}</span>
+                    {% endif %}
+
+                    <img src="{{ alert[2] }}" class="alert-img" alt="Alert Image" onerror="this.src='https://via.placeholder.com/400x300?text=Image+Not+Found'">
+                </div>
+
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <small class="text-muted"><i class="bi bi-clock"></i> 时间</small>
+                        <small class="fw-bold text-dark">{{ alert[1] }}</small>
+                    </div>
+
+                    <a href="{{ alert[2] }}" target="_blank" class="btn btn-outline-primary btn-sm w-100 mt-2">
+                        <i class="bi bi-zoom-in"></i> 查看高清原图
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card empty-state">
+                <i class="bi bi-camera-video-off display-1"></i>
+                <h5 class="mt-3">暂无报警记录</h5>
+                <p class="text-muted">系统正在实时监控中，一旦检测到危险行为将立即显示在此处。</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="text-center py-5 mt-5 text-muted small">
+        <p>&copy; 2024 危险驾驶检测系统 | 基于嵌入式视觉技术</p>
+    </footer>
+</div>
+
+<!-- ECharts 配置 -->
+<script>
+    var chartDom = document.getElementById('pieChart');
+    var myChart = echarts.init(chartDom);
+
+    var option = {
+        tooltip: { trigger: 'item', formatter: '{b}: {c}次 ({d}%)' },
+        legend: { top: '5%', left: 'center', itemWidth: 15, itemHeight: 15 },
+        color: ['#ff6b6b', '#4ecdc4', '#ffe66d', '#1a535c', '#ff9f43', '#a8e6cf'],
+        series: [{
+            name: '危险类型',
+            type: 'pie',
+            radius: ['45%', '75%'], // 环形更现代
+            center: ['50%', '60%'],
+            avoidLabelOverlap: false,
+            itemStyle: {
+                borderRadius: 10,
+                borderColor: '#fff',
+                borderWidth: 3
+            },
+            label: { show: false, position: 'center' },
+            emphasis: {
+                label: {
+                    show: true,
+                    fontSize: 24,
+                    fontWeight: 'bold',
+                    color: '#333'
+                },
+                itemStyle: {
+                    shadowBlur: 10,
+                    shadowOffsetX: 0,
+                    shadowColor: 'rgba(0, 0, 0, 0.2)'
+                }
+            },
+            data: [
+                {% for type, count in counts.items() %}
+                { value: {{ count }}, name: '{{ type }}' },
+                {% endfor %}
+            ]
+        }]
+    };
+
+    myChart.setOption(option);
+
+    // 窗口大小改变时自适应
+    window.addEventListener('resize', function() { myChart.resize(); });
+
+    // 🔄 自动刷新功能：每  5fenzhong刷新一次页面，实现实时监控
+    setTimeout(function(){
+        console.log("🔄 系统自动刷新中...");
+        location.reload();
+    }, 300000);
+</script>
+
+</body>
+</html>
